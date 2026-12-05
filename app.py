@@ -38,6 +38,20 @@ def money(value):
         return "N/A"
     return f"${value:,.2f}"
 
+def compact_money(value):
+    if value is None:
+        return "N/A"
+
+    for divisor, suffix in [
+        (1e12, "T"),
+        (1e9, "B"),
+        (1e6, "M"),
+        (1e3, "K"),
+    ]:
+        if abs(value) >= divisor:
+            return f"${value / divisor:,.2f}{suffix}"
+
+    return f"${value:,.2f}"
 
 def ratio(value, suffix="%"):
     if value is None:
@@ -113,11 +127,12 @@ if page == "Company Research":
         )
 
         cols = st.columns(4)
-        cols[0].metric("Revenue", money(value("revenue")))
-        cols[1].metric("Net Income", money(value("net_income")))
-        cols[2].metric("Total Assets", money(value("total_assets")))
+        
+        cols[0].metric("Revenue", compact_money(value("revenue")))
+        cols[1].metric("Net Income", compact_money(value("net_income")))
+        cols[2].metric("Total Assets", compact_money(value("total_assets")))
         cols[3].metric(
-            "Operating Income", money(value("operating_income"))
+            "Operating Income", compact_money(value("operating_income"))
         )
 
         st.subheader("Financial Ratios")
