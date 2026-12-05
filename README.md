@@ -1,122 +1,266 @@
 # FinAgent Lab
 
-An open-source financial research toolkit designed to make financial analysis, artificial intelligence, and financial data more accessible to students, independent researchers, and developers.
+[![Python Tests](https://github.com/ODP06/finagent-lab/actions/workflows/python-tests.yml/badge.svg)](https://github.com/ODP06/finagent-lab/actions/workflows/python-tests.yml)
+![License](https://img.shields.io/badge/License-MIT-green)
+![Python](https://img.shields.io/badge/Python-3.12-blue)
+![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-red)
 
-## About the Project
+Open-source financial research, valuation, and AI-assisted analytics.
 
-FinAgent Lab explores the intersection of finance and artificial intelligence by developing practical tools for financial research, company analysis, valuation, and automated data interpretation.
+## Live Application
 
-Financial research can be difficult for individuals who lack access to expensive financial platforms or advanced programming experience. This project aims to reduce those barriers by providing transparent, accessible, and beginner-friendly financial tools.
+[Launch FinAgent Lab](https://finagent-lab.streamlit.app/)
 
-The project is being developed with an emphasis on accuracy, reproducibility, educational value, and responsible AI implementation.
+## Overview
 
-## Project Objectives
+FinAgent Lab is an open-source financial research platform designed to make financial analysis, company valuation, and artificial intelligence more accessible to students, independent researchers, and developers.
 
-- Make financial data more accessible through publicly available sources.
-- Develop practical financial analysis and valuation tools.
-- Explore how AI agents can assist with financial research.
-- Improve transparency and source verification in AI-generated financial analysis.
-- Provide educational resources for students interested in finance and technology.
-- Encourage collaboration between finance professionals, students, and developers.
+The project combines publicly available SEC financial data with transparent financial calculations and AI-assisted research workflows.
+
+Its goal is to reduce the financial and technical barriers associated with traditional financial research platforms.
+
+## Features
+
+### Company Research
+
+- Live SEC EDGAR financial data retrieval
+- Company ticker and SEC CIK lookup
+- Annual financial statement extraction
+- Gross profit margin
+- Operating margin
+- Net profit margin
+- Current ratio
+- Original SEC filing references
+- Downloadable JSON financial reports
+
+### Valuation Lab
+
+- Capital Asset Pricing Model (CAPM)
+- Weighted Average Cost of Capital (WACC)
+- Discounted Cash Flow (DCF) valuation
+- Perpetual growth terminal value
+- Enterprise value and equity value
+- Interactive cash flow projections
+- Valuation sensitivity analysis
+
+Valuation calculations use user-supplied assumptions rather than automatically generated market forecasts.
+
+### AI Financial Research
+
+- Source-grounded financial research prompts
+- Structured financial evidence for language models
+- Missing data and limitation reporting
+- Optional Claude API integration through the command line
+
+The public dashboard generates research prompts that users can submit to Claude independently. Direct Claude API functionality is implemented but has not yet been validated with live API responses.
+
+## Architecture
+
+    SEC EDGAR API
+          |
+    Financial Statement Extraction
+          |
+    Financial Research Engine
+          |
+    Financial Ratio Analysis
+          |
+    Streamlit Dashboard
+          |
+    AI Research Workflow
+
+The valuation engine operates independently using user-defined financial assumptions.
+
+## Repository Structure
+
+    finagent-lab/
+    |
+    |-- .github/workflows/
+    |   |-- python-tests.yml
+    |
+    |-- docs/
+    |   |-- live_validation.md
+    |
+    |-- src/
+    |   |-- sec_edgar.py
+    |   |-- financial_statements.py
+    |   |-- ratios.py
+    |   |-- research.py
+    |   |-- valuation.py
+    |   |-- research_agent.py
+    |
+    |-- tests/
+    |   |-- test_ratios.py
+    |   |-- test_sec_edgar.py
+    |   |-- test_research.py
+    |   |-- test_valuation.py
+    |   |-- test_research_agent.py
+    |
+    |-- app.py
+    |-- requirements.txt
+    |-- LICENSE
+    |-- README.md
+
+## Getting Started
+
+Clone the repository:
+
+    git clone https://github.com/ODP06/finagent-lab.git
+    cd finagent-lab
+
+Install the application dependencies:
+
+    python -m pip install -r requirements.txt
+
+Run a financial research report:
+
+    python -m src.research AAPL
+
+Enter a valid SEC contact email when prompted.
+
+Run the valuation example:
+
+    python -m src.valuation
+
+Generate an AI research prompt:
+
+    python -m src.research_agent AAPL
+
+Launch the dashboard locally:
+
+    python -m streamlit run app.py
+
+For live SEC access through the dashboard, configure the
+SEC_CONTACT_EMAIL environment variable before launching.
+
+Never commit personal contact information or API keys.
+
+## Testing and Validation
+
+FinAgent Lab currently includes 36 automated tests covering:
+
+- Financial ratio calculations
+- SEC company lookup
+- Financial statement extraction
+- Reporting period consistency
+- Missing and invalid financial data
+- CAPM, WACC and DCF valuation
+- Valuation sensitivity analysis
+- AI prompt construction and simulated API responses
+
+Run the test suite:
+
+    python -m unittest discover -s tests -v
+
+GitHub Actions automatically runs the tests when changes
+are made to the main branch.
+
+## Live Financial Data Validation
+
+FinAgent Lab was successfully tested against Apple's
+2026 annual Form 10-K.
+
+Nine extracted financial statement figures were compared
+with the original filing, and four financial ratios
+were verified.
+
+[View the validation report](docs/live_validation.md)
+
+Live company research was also successfully demonstrated
+through the deployed Streamlit application.
+
+Broader validation across companies and industries
+remains an ongoing development objective.
 
 ## Development Roadmap
 
-### Phase 1: Project Foundation
+### Completed
 
-- [ ] Establish a public GitHub repository
-- [ ] Define project objectives and development roadmap
-- [ ] Establish repository structure
-- [ ] Create initial financial calculation tools
-- [ ] Implement automated testing
+- [x] Public GitHub repository
+- [x] MIT open-source license
+- [x] Financial ratio engine
+- [x] SEC EDGAR integration
+- [x] Annual financial statement extraction
+- [x] Automated testing infrastructure
+- [x] Integrated financial research engine
+- [x] Live SEC data validation
+- [x] CAPM, WACC and DCF valuation
+- [x] Valuation sensitivity analysis
+- [x] Source-grounded AI research prompts
+- [x] Optional Claude API integration code
+- [x] Streamlit dashboard deployment
 
-### Phase 2: Financial Data and Analytics
+### In Development and Planned
 
-- [ ] Integrate SEC EDGAR financial data
-- [ ] Extract company financial statements
-- [ ] Calculate profitability and liquidity ratios
-- [ ] Analyze revenue and earnings growth
-- [ ] Compare company financial performance
+- [ ] Historical financial performance charts
+- [ ] Multi-company financial comparisons
+- [ ] Quarterly financial statement support
+- [ ] Expanded financial metrics
+- [ ] Comparable company valuation
+- [ ] Live Claude API validation
+- [ ] AI tool-calling capabilities
+- [ ] AI output accuracy evaluation
+- [ ] Downloadable PDF research reports
+- [ ] Broader company and industry validation
+- [ ] Automated dashboard testing
+- [ ] Contributor documentation
 
-### Phase 3: Valuation Tools
+## Technology Stack
 
-- [ ] Discounted Cash Flow (DCF) calculator
-- [ ] Weighted Average Cost of Capital (WACC) calculator
-- [ ] Capital Asset Pricing Model (CAPM) calculator
-- [ ] Comparable company analysis
-- [ ] Valuation sensitivity analysis
+- Python
+- Streamlit
+- SEC EDGAR API
+- Anthropic Claude (optional API integration)
+- Python unittest
+- GitHub Actions
 
-### Phase 4: AI Research Agents
+## Responsible AI
 
-- [ ] Develop financial research agents
-- [ ] Analyze earnings reports and SEC filings
-- [ ] Generate source-backed financial summaries
-- [ ] Implement financial data verification
-- [ ] Evaluate AI-generated outputs for accuracy
+Financial calculations are performed by deterministic
+Python functions rather than language models.
 
-### Phase 5: Accessibility and Community
+AI research prompts incorporate reported financial
+figures, original filing references, and explicit
+limitations.
 
-- [ ] Build an interactive web dashboard
-- [ ] Publish beginner-friendly educational guides
-- [ ] Establish contribution guidelines
-- [ ] Expand automated testing
-- [ ] Incorporate community feedback
+AI-generated interpretations require independent
+verification and should not replace original research.
 
-## Planned Technology Stack
+## Limitations
 
-- Python — Financial calculations and backend development
-- Pandas — Financial data processing
-- NumPy — Numerical calculations
-- SEC EDGAR — Public company financial data
-- Large Language Models — AI-assisted financial research
-- Streamlit — Interactive web dashboard
-- Pytest — Automated testing
-- GitHub Actions — Continuous integration
-
-## Planned Repository Structure
-
-- `src/` — Core financial analysis modules
-- `agents/` — AI-powered financial research tools
-- `data/` — Sample financial datasets
-- `docs/` — Documentation and educational resources
-- `tests/` — Automated tests
-- `examples/` — Practical usage examples
-- `app/` — Interactive financial dashboard
-
-## Intended Audience
-
-FinAgent Lab is designed for:
-
-- Finance and business students
-- Aspiring financial analysts
-- Independent researchers
-- AI and machine learning enthusiasts
-- Developers interested in financial technology
-- Individuals learning financial modeling and valuation
-
-## Current Development Status
-
-FinAgent Lab is in its early development stage. The initial focus is establishing the project foundation and implementing reliable financial calculation tools before introducing external data integrations and AI-powered features.
-
-Features listed in the roadmap represent planned development rather than completed functionality.
-
-## Responsible AI and Financial Accuracy
-
-FinAgent Lab aims to prioritize transparent calculations, reliable data sources, and human verification of AI-generated outputs.
-
-AI-generated financial analysis should not be treated as a substitute for independent research or professional financial advice.
+- Currently supports selected annual US GAAP facts in USD.
+- Amended filings and quarterly reports are not supported.
+- Some companies may use unsupported accounting tags.
+- Missing financial data is not treated as zero.
+- SEC availability and request restrictions may affect
+  live data retrieval.
+- Valuation results depend on user-supplied assumptions.
+- Automated tests do not guarantee AI output accuracy.
 
 ## Contributing
 
-Contributions, suggestions, educational resources, bug reports, and feature requests are welcome.
+FinAgent Lab welcomes contributions involving financial
+analysis, Python development, documentation, testing,
+data validation, and responsible AI research.
 
-Individuals interested in finance, artificial intelligence, data analysis, or software development are encouraged to participate as the project evolves.
-
-## Disclaimer
-
-FinAgent Lab is intended for educational and research purposes only. It does not provide investment recommendations or professional financial advice.
+[Submit an issue](https://github.com/ODP06/finagent-lab/issues)
 
 ## About the Maintainer
 
-FinAgent Lab was initiated by a finance student at the University of Connecticut with an interest in financial analysis, artificial intelligence, and the application of emerging technologies within financial services.
+FinAgent Lab was founded by a finance student at the
+University of Connecticut interested in financial
+analytics, artificial intelligence, and emerging
+financial technologies.
 
-The project serves as an ongoing exploration of how open-source technology can improve access to financial research and education.
+The project is an ongoing effort to combine financial
+education with practical software development and
+accessible open-source research tools.
+
+## License
+
+Released under the MIT License.
+
+## Disclaimer
+
+FinAgent Lab is intended for educational and research
+purposes only. It does not provide investment
+recommendations or professional financial advice.
