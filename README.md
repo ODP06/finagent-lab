@@ -1,266 +1,96 @@
-# FinAgent Lab
+# FinAgent Lab v1.0
 
-[![Python Tests](https://github.com/ODP06/finagent-lab/actions/workflows/python-tests.yml/badge.svg)](https://github.com/ODP06/finagent-lab/actions/workflows/python-tests.yml)
-![License](https://img.shields.io/badge/License-MIT-green)
-![Python](https://img.shields.io/badge/Python-3.12-blue)
-![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-red)
+[![Python Tests](https://github.com/ODP06/finagent-lab/actions/workflows/python-tests.yml/badge.svg)](https://github.com/ODP06/finagent-lab/actions/workflows/python-tests.yml) ![License](https://img.shields.io/badge/License-MIT-green)
 
-Open-source financial research, valuation, and AI-assisted analytics.
+Open-source financial research, valuation and AI-assisted analytics for students and independent researchers.
 
-## Live Application
-
-[Launch FinAgent Lab](https://finagent-lab.streamlit.app/)
-
-## Overview
-
-FinAgent Lab is an open-source financial research platform designed to make financial analysis, company valuation, and artificial intelligence more accessible to students, independent researchers, and developers.
-
-The project combines publicly available SEC financial data with transparent financial calculations and AI-assisted research workflows.
-
-Its goal is to reduce the financial and technical barriers associated with traditional financial research platforms.
+**[Launch the public application](https://finagent-lab.streamlit.app/)**
 
 ## Features
 
-### Company Research
+- Company Research: annual SEC EDGAR financial statements, profitability and liquidity ratios, cash flows, additional returns and leverage metrics, five-period historical charts, original filing sources, JSON and PDF research reports.
+- Company Comparison: compare two to five tickers, latest annual metrics and historical trends, fiscal-period warnings, JSON export.
+- Valuation Lab: educational CAPM, WACC, DCF, equity value and sensitivity calculations with user-supplied assumptions.
+- AI Research: free single-company and comparison prompts grounded in reported facts. Optional Claude command-line API integration, including bounded tool calling over preloaded financial evidence. The public site makes no paid AI calls.
 
-- Live SEC EDGAR financial data retrieval
-- Company ticker and SEC CIK lookup
-- Annual financial statement extraction
-- Gross profit margin
-- Operating margin
-- Net profit margin
-- Current ratio
-- Original SEC filing references
-- Downloadable JSON financial reports
+## Getting started
 
-### Valuation Lab
+Use the hosted application or clone the repository. Python 3.12 is the CI target.
 
-- Capital Asset Pricing Model (CAPM)
-- Weighted Average Cost of Capital (WACC)
-- Discounted Cash Flow (DCF) valuation
-- Perpetual growth terminal value
-- Enterprise value and equity value
-- Interactive cash flow projections
-- Valuation sensitivity analysis
+```bash
+git clone https://github.com/ODP06/finagent-lab.git
+cd finagent-lab
+python -m pip install -r requirements.txt
+```
 
-Valuation calculations use user-supplied assumptions rather than automatically generated market forecasts.
+For Windows Command Prompt, configure an identifying SEC contact address locally:
 
-### AI Financial Research
+```cmd
+set SEC_CONTACT_EMAIL=your-email@example.com
+python -m streamlit run app.py
+```
 
-- Source-grounded financial research prompts
-- Structured financial evidence for language models
-- Missing data and limitation reporting
-- Optional Claude API integration through the command line
+For macOS/Linux:
 
-The public dashboard generates research prompts that users can submit to Claude independently. Direct Claude API functionality is implemented but has not yet been validated with live API responses.
+```bash
+export SEC_CONTACT_EMAIL=your-email@example.com
+python -m streamlit run app.py
+```
 
-## Architecture
+On Streamlit Community Cloud, set `SEC_CONTACT_EMAIL` in the app's private secrets. Never commit a real address or API key to the repository.
 
-    SEC EDGAR API
-          |
-    Financial Statement Extraction
-          |
-    Financial Research Engine
-          |
-    Financial Ratio Analysis
-          |
-    Streamlit Dashboard
-          |
-    AI Research Workflow
+Other commands:
 
-The valuation engine operates independently using user-defined financial assumptions.
+```bash
+python -m src.research AAPL
+python -m src.valuation
+python -m src.research_agent AAPL
+python -m unittest discover -s tests -v
+```
 
-## Repository Structure
+For optional paid Claude API mode, install `anthropic` separately and configure `ANTHROPIC_API_KEY` privately. Model availability depends on your account; specify an available model with `--model` if needed.
 
-    finagent-lab/
-    |
-    |-- .github/workflows/
-    |   |-- python-tests.yml
-    |
-    |-- docs/
-    |   |-- live_validation.md
-    |
-    |-- src/
-    |   |-- sec_edgar.py
-    |   |-- financial_statements.py
-    |   |-- ratios.py
-    |   |-- research.py
-    |   |-- valuation.py
-    |   |-- research_agent.py
-    |
-    |-- tests/
-    |   |-- test_ratios.py
-    |   |-- test_sec_edgar.py
-    |   |-- test_research.py
-    |   |-- test_valuation.py
-    |   |-- test_research_agent.py
-    |
-    |-- app.py
-    |-- requirements.txt
-    |-- LICENSE
-    |-- README.md
+```bash
+python -m pip install anthropic
+python -m src.tool_agent AAPL MSFT --question "Compare profitability and cash flow."
+```
 
-## Getting Started
+The agent requests confirmation before making up to four billed API calls. A Claude subscription is not an API credit balance. Live Claude responses have not been validated.
 
-Clone the repository:
+## Project layout
 
-    git clone https://github.com/ODP06/finagent-lab.git
-    cd finagent-lab
+```text
+app.py                         Streamlit dashboard
+src/sec_edgar.py                SEC client
+src/financial_statements.py     Annual fact selection
+src/ratios.py                   Core calculations
+src/research.py                 Traceable company reports
+src/history.py                  Historical analysis
+src/comparison.py               Company comparisons
+src/valuation.py                Valuation tools
+src/advanced.py                 Cash flow and additional ratios
+src/pdf_report.py               PDF generation
+src/research_agent.py           Prompt and optional single-call agent
+src/tool_agent.py               Optional bounded tool-calling agent
+tests/                          Unit and mocked dashboard tests
+docs/                           Validation and methodology
+.github/workflows/              Continuous integration
+```
 
-Install the application dependencies:
+## Testing and validation
 
-    python -m pip install -r requirements.txt
+The previous version passed 52 GitHub Actions tests. The v1.0 package adds 13 backend tests and five Streamlit integration tests; the new CI workflow installs app dependencies and runs the entire suite. The live dashboard and optional Claude API require separate validation. See the CI badge for actual results, not an assumed test count.
 
-Run a financial research report:
-
-    python -m src.research AAPL
-
-Enter a valid SEC contact email when prompted.
-
-Run the valuation example:
-
-    python -m src.valuation
-
-Generate an AI research prompt:
-
-    python -m src.research_agent AAPL
-
-Launch the dashboard locally:
-
-    python -m streamlit run app.py
-
-For live SEC access through the dashboard, configure the
-SEC_CONTACT_EMAIL environment variable before launching.
-
-Never commit personal contact information or API keys.
-
-## Testing and Validation
-
-FinAgent Lab currently includes 36 automated tests covering:
-
-- Financial ratio calculations
-- SEC company lookup
-- Financial statement extraction
-- Reporting period consistency
-- Missing and invalid financial data
-- CAPM, WACC and DCF valuation
-- Valuation sensitivity analysis
-- AI prompt construction and simulated API responses
-
-Run the test suite:
-
-    python -m unittest discover -s tests -v
-
-GitHub Actions automatically runs the tests when changes
-are made to the main branch.
-
-## Live Financial Data Validation
-
-FinAgent Lab was successfully tested against Apple's
-2026 annual Form 10-K.
-
-Nine extracted financial statement figures were compared
-with the original filing, and four financial ratios
-were verified.
-
-[View the validation report](docs/live_validation.md)
-
-Live company research was also successfully demonstrated
-through the deployed Streamlit application.
-
-Broader validation across companies and industries
-remains an ongoing development objective.
-
-## Development Roadmap
-
-### Completed
-
-- [x] Public GitHub repository
-- [x] MIT open-source license
-- [x] Financial ratio engine
-- [x] SEC EDGAR integration
-- [x] Annual financial statement extraction
-- [x] Automated testing infrastructure
-- [x] Integrated financial research engine
-- [x] Live SEC data validation
-- [x] CAPM, WACC and DCF valuation
-- [x] Valuation sensitivity analysis
-- [x] Source-grounded AI research prompts
-- [x] Optional Claude API integration code
-- [x] Streamlit dashboard deployment
-
-### In Development and Planned
-
-- [ ] Historical financial performance charts
-- [ ] Multi-company financial comparisons
-- [ ] Quarterly financial statement support
-- [ ] Expanded financial metrics
-- [ ] Comparable company valuation
-- [ ] Live Claude API validation
-- [ ] AI tool-calling capabilities
-- [ ] AI output accuracy evaluation
-- [ ] Downloadable PDF research reports
-- [ ] Broader company and industry validation
-- [ ] Automated dashboard testing
-- [ ] Contributor documentation
-
-## Technology Stack
-
-- Python
-- Streamlit
-- SEC EDGAR API
-- Anthropic Claude (optional API integration)
-- Python unittest
-- GitHub Actions
-
-## Responsible AI
-
-Financial calculations are performed by deterministic
-Python functions rather than language models.
-
-AI research prompts incorporate reported financial
-figures, original filing references, and explicit
-limitations.
-
-AI-generated interpretations require independent
-verification and should not replace original research.
+The earlier local and hosted Apple research path was validated with real SEC data; see [live validation](docs/live_validation.md). Broader company and new-feature validation remain necessary. See [methodology](docs/methodology.md) and [release notes](docs/release_notes.md).
 
 ## Limitations
 
-- Currently supports selected annual US GAAP facts in USD.
-- Amended filings and quarterly reports are not supported.
-- Some companies may use unsupported accounting tags.
-- Missing financial data is not treated as zero.
-- SEC availability and request restrictions may affect
-  live data retrieval.
-- Valuation results depend on user-supplied assumptions.
-- Automated tests do not guarantee AI output accuracy.
+Selected annual Form 10-K, US GAAP, USD facts only. Missing or conflicting data are not zero. Historical figures may be comparative values in subsequent filings. Different fiscal years and industries are not directly comparable. Cash flow and debt depend on supported tags. ROIC is a simplified educational proxy using a 25% assumed tax rate. DCF uses independently supplied unlevered FCF assumptions; reported operating cash flow less capex is not automatically unlevered FCF. AI output can be wrong and needs source verification. SEC availability and access restrictions may affect retrieval.
 
 ## Contributing
 
-FinAgent Lab welcomes contributions involving financial
-analysis, Python development, documentation, testing,
-data validation, and responsible AI research.
+See [CONTRIBUTING.md](CONTRIBUTING.md) for reproducible issues, development and test guidance. This is an independent early-stage project founded by a finance student at the University of Connecticut. No external adoption or contribution statistics are claimed.
 
-[Submit an issue](https://github.com/ODP06/finagent-lab/issues)
+## License and disclaimer
 
-## About the Maintainer
-
-FinAgent Lab was founded by a finance student at the
-University of Connecticut interested in financial
-analytics, artificial intelligence, and emerging
-financial technologies.
-
-The project is an ongoing effort to combine financial
-education with practical software development and
-accessible open-source research tools.
-
-## License
-
-Released under the MIT License.
-
-## Disclaimer
-
-FinAgent Lab is intended for educational and research
-purposes only. It does not provide investment
-recommendations or professional financial advice.
+MIT License. Educational research only, not investment advice. This project is not affiliated with the SEC, Streamlit or Anthropic.
