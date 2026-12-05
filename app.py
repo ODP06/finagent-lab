@@ -11,6 +11,7 @@ import streamlit as st
 from src.sec_edgar import get_company_facts
 from src.research import build_report
 from src.history import build_history
+from src.comparison import build_comparison
 from src.research_agent import make_prompt, SYSTEM_PROMPT
 from src.valuation import (
     capm, wacc, dcf, equity_value, sensitivity_analysis
@@ -67,7 +68,7 @@ st.caption("Open-source financial research and valuation tools")
 st.sidebar.title("FinAgent Lab")
 page = st.sidebar.radio(
     "Navigation",
-    ["Company Research", "Valuation Lab", "AI Research", "About"]
+    ["Company Research", "Company Comparison", "Valuation Lab", "AI Research", "About"]
 )
 
 st.sidebar.divider()
@@ -304,6 +305,223 @@ if page == "Company Research":
             mime="application/json"
         )
 
+
+elif page == "Company Comparison":
+    st.header("Company Comparison Lab")
+    st.write(
+        "Compare financial performance across publicly traded "
+        "companies using annual SEC financial statements."
+    )
+
+    email = os.environ.get("SEC_CONTACT_EMAIL", "")
+
+    with st.form("comparison_search"):
+        ticker_input = st.text_input(
+            "Enter 2 to 5 stock tickers separated by commas",
+            "AAPL, MSFT, NVDA"
+        )
+        submitted = st.form_submit_button("Compare Companies")
+
+    if submitted:
+        st.session_state.pop("comparison", None)
+
+        tickers = list(dict.fromkeys(
+            ticker.strip().upper()
+            for ticker in ticker_input.split(",")
+            if ticker.strip()
+        ))
+
+        if not 2 <= len(tickers) <= 5:
+            st.error("Enter between 2 and 5 distinct tickers.")
+
+        elif not all(
+            re.fullmatch(r"[A-Z0-9.-]{1,15}", ticker)
+            for ticker in tickers
+        ):
+            st.error("One or more tickers are invalid.")
+
+        elif not email:
+            st.warning("SEC contact configuration is unavailable.")
+
+        else:
+            results = []
+            failed = []
+
+            with st.spinner("Retrieving company financial data..."):
+                for ticker in tickers:
+                    try:
+                        results.append(load_report(ticker, email))
+                    except (URLError, TimeoutError, ValueError):
+                        failed.append(ticker)
+
+            if failed:
+                st.warning(
+                    "Unable to retrieve data for: "
+                    + ", ".join(failed)
+                )
+
+            try:
+                st.session_state.comparison = {
+                    "report": build_comparison(results),
+                    "failed": failed,
+                }
+            except ValueError as error:
+                st.error(str(error))
+
+    saved = st.session_state.get("comparison")
+
+    if saved:
+        comparison = saved["report"]
+        companies = comparison["companies"]
+
+        if saved["failed"]:
+            st.caption(
+                "Excluded companies: " + ", ".join(saved["failed"])
+            )
+
+        if comparison["different_reporting_periods"]:
+            st.warning(
+                "These companies have different fiscal reporting "
+                "periods. Interpret comparisons accordingly."
+            )
+
+        st.subheader("Financial Overview")
+
+        metrics = [
+            ("Revenue", "revenue", compact_money),
+            ("Net Income", "net_income", compact_money),
+            ("Operating Income", "operating_income", compact_money),
+            ("Total Assets", "total_assets", compact_money),
+            ("Total Liabilities", "total_liabilities", compact_money),
+            ("Shareholders Equity", "shareholders_equity", compact_money),
+            ("Gross Margin", "gross_margin_pct", ratio),
+            ("Operating Margin", "operating_margin_pct", ratio),
+            ("Net Margin", "net_margin_pct", ratio),
+            ("Revenue Growth", "revenue_growth_pct", ratio),
+            ("Current Ratio", "current_ratio", lambda x: ratio(x, "x")),
+        ]
+
+        table = [{
+            "Metric": "Fiscal Period End",
+            **{
+                c["ticker"]: c["period_end"]
+                for c in companies
+            }
+        }]
+
+        for label, key, formatter in metrics:
+            row = {"Metric": label}
+
+            for company in companies:
+                row[company["ticker"]] = formatter(
+                    company.get(key)
+                )
+
+            table.append(row)
+
+        st.dataframe(table, hide_index=True)
+
+        st.subheader("Revenue Comparison")
+
+        st.bar_chart([
+            {
+                "Company": c["ticker"],
+                "Revenue": c["revenue"] / 1e9
+                if c["revenue"] is not None else None
+            }
+            for c in companies
+        ], x="Company", y="Revenue", y_label="USD billions")
+
+        st.subheader("Profitability Comparison")
+
+        profitability = [
+            {
+                "Company": c["ticker"],
+                "Gross Margin": c["gross_margin_pct"],
+                "Operating Margin": c["operating_margin_pct"],
+                "Net Margin": c["net_margin_pct"],
+            }
+            for c in companies
+        ]
+
+        series = [
+            name for name in (
+                "Gross Margin", "Operating Margin", "Net Margin"
+            )
+            if any(row[name] is not None for row in profitability)
+        ]
+
+        if series:
+            st.bar_chart(
+                profitability,
+                x="Company",
+                y=series,
+                y_label="Percent",
+                stack=False
+            )
+
+        st.subheader("Annual Revenue Growth")
+
+        growth_data = [
+            {
+                "Company": c["ticker"],
+                "Revenue Growth": c["revenue_growth_pct"]
+            }
+            for c in companies
+        ]
+
+        if any(
+            row["Revenue Growth"] is not None
+            for row in growth_data
+        ):
+            st.bar_chart(
+                growth_data,
+                x="Company",
+                y="Revenue Growth",
+                y_label="Percent"
+            )
+        else:
+            st.info("Comparable annual growth data is unavailable.")
+
+        st.subheader("Liquidity Comparison")
+
+        liquidity = [
+            {
+                "Company": c["ticker"],
+                "Current Ratio": c["current_ratio"]
+            }
+            for c in companies
+        ]
+
+        if any(row["Current Ratio"] is not None for row in liquidity):
+            st.bar_chart(
+                liquidity,
+                x="Company",
+                y="Current Ratio"
+            )
+
+        st.subheader("Original SEC Sources")
+
+        for company in companies:
+            st.markdown(
+                f"[{company['company']} ({company['ticker']})]"
+                f"({company['filing_url']})"
+            )
+            st.caption(
+                f"Fiscal period: {company['period_start']} "
+                f"to {company['period_end']}"
+            )
+
+        with st.expander("Comparison Limitations"):
+            for limitation in comparison["limitations"]:
+                st.write(limitation)
+
+        st.download_button(
+            "Download Company Comparison",
+            json.dumps(saved, indent=2, allow_nan=False),
+            file_name="company_comparison.json",
+            mime="application/json"
+        )
 
 elif page == "Valuation Lab":
     st.header("Valuation Lab")
