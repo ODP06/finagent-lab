@@ -10,6 +10,7 @@ import streamlit as st
 
 from src.sec_edgar import get_company_facts
 from src.research import build_report
+from src.history import build_history
 from src.research_agent import make_prompt, SYSTEM_PROMPT
 from src.valuation import (
     capm, wacc, dcf, equity_value, sensitivity_analysis
@@ -30,8 +31,9 @@ def request_lock():
 @st.cache_data(ttl=3600, max_entries=100)
 def load_report(ticker, _email):
     with request_lock():
-        return build_report(get_company_facts(ticker, _email))
+        result = get_company_facts(ticker, _email)
 
+    return build_report(result), build_history(result)
 
 def money(value):
     if value is None:
@@ -88,6 +90,7 @@ if page == "Company Research":
 
     if submitted:
         st.session_state.pop("report", None)
+        st.session_state.pop("history", None)
         ticker = ticker.strip().upper()
 
         if not re.fullmatch(r"[A-Z0-9.-]{1,15}", ticker):
@@ -98,11 +101,13 @@ if page == "Company Research":
                 "Live SEC access requires the application "
                 "operator to configure SEC_CONTACT_EMAIL."
             )
-
+ 
         else:
             try:
                 with st.spinner("Retrieving SEC financial data..."):
-                    st.session_state.report = load_report(ticker, email)
+                    report, history = load_report(ticker, email)
+                    st.session_state.report = report
+                    st.session_state.history = history
             except (URLError, TimeoutError, ValueError):
                 st.error(
                     "Unable to retrieve a supported annual report. "
@@ -159,6 +164,129 @@ if page == "Company Research":
             }
             for name, item in financials.items()
         ], hide_index=True)
+
+        st.subheader("Historical Financial Performance")
+        st.caption("Up to five annual reporting periods from SEC EDGAR.")
+
+        history = st.session_state.get("history", [])
+
+        if history:
+            chart_rows = []
+
+            for row in history:
+                chart_row = {
+                    "Period end": row["period_end"]
+                }
+
+                for key, label in [
+                    ("revenue", "Revenue"),
+                    ("net_income", "Net Income"),
+                    ("operating_income", "Operating Income"),
+                    ("total_assets", "Total Assets"),
+                ]:
+                    amount = row.get(key)
+                    chart_row[label] = (
+                        amount / 1e9 if amount is not None else None
+                    )
+
+                chart_row["Revenue Growth (%)"] = row.get(
+                    "revenue_growth_pct"
+                )
+                chart_row["Net Margin (%)"] = row.get(
+                    "net_margin_pct"
+                )
+
+                chart_rows.append(chart_row)
+
+            latest = history[-1]
+
+            cols = st.columns(2)
+            cols[0].metric(
+                "Latest Annual Revenue Growth",
+                ratio(latest.get("revenue_growth_pct"))
+            )
+            cols[1].metric(
+                "Latest Net Profit Margin",
+                ratio(latest.get("net_margin_pct"))
+            )
+
+            st.markdown("#### Revenue and Earnings")
+
+            series = [
+                name for name in (
+                    "Revenue", "Net Income", "Operating Income"
+                )
+                if any(r[name] is not None for r in chart_rows)
+            ]
+
+            if series:
+                st.bar_chart(
+                    chart_rows,
+                    x="Period end",
+                    y=series,
+                    y_label="USD billions",
+                    stack=False
+                )
+
+            st.markdown("#### Historical Total Assets")
+
+            if any(r["Total Assets"] is not None for r in chart_rows):
+                st.bar_chart(
+                    chart_rows,
+                    x="Period end",
+                    y="Total Assets",
+                    y_label="USD billions"
+                )
+
+            st.markdown("#### Growth and Profitability")
+
+            series = [
+                name for name in (
+                    "Revenue Growth (%)", "Net Margin (%)"
+                )
+                if any(r[name] is not None for r in chart_rows)
+            ]
+
+            if series:
+                st.bar_chart(
+                    chart_rows,
+                    x="Period end",
+                    y=series,
+                    y_label="Percent",
+                    stack=False
+                )
+
+            st.markdown("#### Historical Financial Data")
+            st.dataframe(chart_rows, hide_index=True)
+
+            with st.expander("Historical SEC Filing Sources"):
+                for row in history:
+                    if row.get("filing_url"):
+                        st.markdown(
+                            f"[Period ended {row['period_end']}]"
+                            f"({row['filing_url']})"
+                        )
+                    else:
+                        st.write(
+                            row["period_end"],
+                            row.get("error", "Unavailable")
+                        )
+
+            st.download_button(
+                "Download Historical Financial Data",
+                json.dumps(history, indent=2, allow_nan=False),
+                file_name=f"{company['ticker']}_history.json",
+                mime="application/json"
+            )
+
+            st.caption(
+                "Missing data is not treated as zero. "
+                "Historical figures may include comparative values "
+                "reported in subsequent 10-K filings."
+            )
+
+        else:
+            st.info("Historical financial data is unavailable.")
 
         st.subheader("Source Verification")
         st.write("Filed:", report["filed"])
